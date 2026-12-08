@@ -1,0 +1,21 @@
+# Sysmon threat hunting queries (Splunk). Index: windows
+
+# 0. Confirm Sysmon data is arriving
+index="windows" source="*Sysmon*"
+index="windows" | stats count by source
+
+# Hunt 1: Encoded PowerShell (T1059.001, T1027)
+index="windows" source="*Sysmon*" EventCode=1 EncodedCommand
+
+# Hunt 2: Discovery commands via cmd.exe (T1059.003, T1033, T1016, T1087)
+index="windows" source="*Sysmon*" EventCode=1 whoami
+
+# Hunt 3: Registry Run key persistence (T1547.001)
+index="windows" source="*Sysmon*" EventCode=13
+index="windows" source="*Sysmon*" EventCode=13 HuntTest
+# Same hunt with the Windows inventory noise filtered out
+index="windows" source="*Sysmon*" EventCode=13 TargetObject="*CurrentVersion*Run*" NOT TargetObject="*InventoryApplicationFile*"
+
+# Hunt 4: Network connections from PowerShell (T1071.001, T1105)
+index="windows" source="*Sysmon*" EventCode=3 powershell
+index="windows" source="*Sysmon*" EventCode=3 Image="*powershell.exe" | stats count by Image, DestinationIp, DestinationPort, User
